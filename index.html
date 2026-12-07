@@ -19277,7 +19277,7 @@ function presentarRestanteEnDestinoGas(d,metros,destino){
 let renderizadoresOrganizacionGas=null,edicionArtefactoGuiadoGas=null;
 function enlaceCorreccionGuiadoGas(padre,texto,paso){const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=texto;b.onclick=()=>{editarPasoGuiadoGas(paso);if(paso===1){$('guiadoDatosCalculo').open=true;$('guiadoPropiedades').open=true;}if(paso===7)$('guiadoDecisionesAccesorios').open=true;};padre.append(b);return b;}
 function restaurarPanelesResultadoGuiadoGas(){
- if(!recorridoGasUI)return;for(const {n,marca,abierto,internos}of (recorridoGasUI.panelesResultado||[]).slice().reverse()){if(marca.parentNode){marca.before(n);marca.remove();}if(typeof abierto==='boolean')n.open=abierto;for(const [d,v]of internos||[])d.open=v;}recorridoGasUI.panelesResultado=[];
+ if(!recorridoGasUI)return;for(const {n,hidden,display,prioridad} of recorridoGasUI.visibilidadPaso6||[]){n.hidden=hidden;n.style.setProperty('display',display,prioridad||'');}recorridoGasUI.visibilidadPaso6=[];for(const {n,marca,abierto,internos}of (recorridoGasUI.panelesResultado||[]).slice().reverse()){if(marca.parentNode){marca.before(n);marca.remove();}if(typeof abierto==='boolean')n.open=abierto;for(const [d,v]of internos||[])d.open=v;}recorridoGasUI.panelesResultado=[];
 }
 function moverPanelResultadoGuiadoGas(n,destino){
  if(!n||!destino||n.parentNode===destino)return;const marca=document.createComment('panel compartido');n.before(marca);(recorridoGasUI.panelesResultado||=[]).push({n,marca,abierto:n.open,internos:[...n.querySelectorAll(':scope > details')].map(d=>[d,d.open])});destino.append(n);
@@ -19533,6 +19533,7 @@ function limpiarPantallasGuiadoGas(){
  const csv=$('exportarListaGas').querySelector('button[onclick="descargarMaterialesGas()"]')||$('guiadoPaso8').querySelector('button[onclick="descargarMaterialesGas()"]');
  if(csv){moverControlGuiadoGas(csv,$('guiadoPaso8'));csv.classList.toggle('guiado-acceso-redundante',presentacionGas==='rapido');}
  ordenarControlesGuiadoGas($('guiadoPaso8'),[$('guiadoResumenFinal'),$('guiadoEstadoProyecto'),$('guiadoResumenDiametros'),$('guiadoMaterialesInforme'),opciones,csv,$('guiadoPDF')]);
+ organizarMaterialesPrimeroPaso6Gas();
  $('gp').placeholder='Consumo de placa';
  const vacio=!tramos.length,paso5=$('guiadoTeesConexiones');for(const id of ['guiadoConexiones','guiadoDecisionesAccesorios','calcularCaneriaGas','resumenPrincipalMaterialesGas'])$(id).classList.toggle('guiado-sin-tramos',vacio);
  if(vacio&&recorridoGasUI.paso===7){paso5.replaceChildren();const p=document.createElement('p');p.textContent='Todavía no cargaste tramos';paso5.append(p);enlaceCorreccionGuiadoGas(paso5,'Cargar tramos',4);}
@@ -19566,7 +19567,7 @@ function renderRectasSalidaGuiadoGas(){
   }
   for(const texto of informe.pendientes.filter(s=>/cantidad/.test(s))){const p=document.createElement('p');p.textContent=texto;panel.append(p);}
  }
- let materiales=$('rectasSalidaMaterialesGas');if(!materiales){materiales=document.createElement('section');materiales.id='rectasSalidaMaterialesGas';$('guiadoPaso8').append(materiales);}if(recorridoGasUI.paso===8)materiales.innerHTML=InformeProyecto.rectasSalida(informeRectasSalidaGas());
+ let materiales=$('rectasSalidaMaterialesGas');if(!materiales){materiales=document.createElement('section');materiales.id='rectasSalidaMaterialesGas';$('guiadoPaso8').append(materiales);}if(recorridoGasUI.paso===8){materiales.innerHTML=InformeProyecto.rectasSalida(informeRectasSalidaGas());if($('guiadoPaso6Conjuntos'))moverPanelResultadoGuiadoGas(materiales,$('guiadoPaso6Conjuntos'));}
 }
 function instalarConexionesRectasSalidaGas(){
  const envolver=(nombre,fn)=>{const original=window[nombre];if(typeof original==='function')window[nombre]=function(...args){return fn.call(this,original,args);};};
@@ -19579,6 +19580,38 @@ function instalarConexionesRectasSalidaGas(){
  });
  envolver('desmontarRecorridoGuiadoGas',function(o,args){const r=o.apply(this,args);if($('campoRectasSalidaGas')){$('campoRectasSalidaGas').hidden=true;$('campoRectasSalidaGas').classList.add('oculto');}return r;});
  renderRectasSalidaGuiadoGas();if($('conexionesRectasSalida'))$('conexionesRectasSalida').value=estadoRecorridoProyectoGas().rectasBorrador||'';
+}
+
+// Paso 6: distribución reversible de los mismos nodos; sin cálculos ni cambios de proyecto.
+function organizarMaterialesPrimeroPaso6Gas(){
+ if(!recorridoGasUI||recorridoGasUI.paso!==8||presentacionGas!=='completo')return;
+ const destino=$('guiadoMaterialesInforme'),origen=$('resumenPrincipalMaterialesGas');if(!destino||!origen)return;
+ let lista=$('guiadoListaCompra');if(!lista){lista=document.createElement('section');lista.id='guiadoListaCompra';const h=document.createElement('h3');h.textContent='Materiales para comprar · según datos disponibles';const aviso=document.createElement('p');aviso.id='guiadoAlcanceCompra';lista.append(h,aviso);destino.prepend(lista);}
+ let detalle=$('guiadoDetallesPaso6');if(!detalle){detalle=document.createElement('section');detalle.id='guiadoDetallesPaso6';destino.append(detalle);}
+ const grupos=[['guiadoPaso6Memoria','Memoria de cálculo y verificación de diámetros'],['guiadoPaso6Recorridos','Recorridos y pérdidas equivalentes'],['guiadoPaso6Pendientes','Comprobaciones técnicas pendientes'],['guiadoPaso6Cortes','Cortes orientativos por tramo'],['guiadoPaso6Conjuntos','Detalle de accesorios y conjuntos']].map(([id,t])=>grupoOrganizacionGuiadoGas(id,t,detalle));
+ const [memoria,recorridos,pendientes,cortes,conjuntos]=grupos;
+ const ocultar=n=>{if(!n)return;if(!(recorridoGasUI.visibilidadPaso6||=[]).some(x=>x.n===n))recorridoGasUI.visibilidadPaso6.push({n,hidden:n.hidden,display:n.style.display,prioridad:n.style.getPropertyPriority('display')});n.hidden=true;n.style.setProperty('display','none','important');};
+ const fuente=origen.querySelector('.sigas-vista-sencilla'),materiales=destino.querySelector('.materiales-diametro'),compra=destino.querySelector('.compra-estimada');
+ const modelo=fuente?resultadoPreliminarSigasGas():null;
+ $('guiadoAlcanceCompra').textContent=modelo?.uniones?.base==='ensayo-cortes'?'Ensayo ficticio: las cantidades no verifican una instalación real.':modelo?.compra.tramos.some(t=>t.cuplas===null)?'Sin distancias completas: tiras y cuplas estimadas; no son cortes exactos ni uniones verificadas.':'Cantidades según los datos disponibles. Consultá las verificaciones pendientes antes de comprar.';
+ moverPanelResultadoGuiadoGas($('opcionesAvanzadasPlanGas'),lista);
+ if(compra){moverPanelResultadoGuiadoGas(compra,lista);const h=compra.querySelector('h3');if(h)h.textContent='Caños, tiras, cuplas presupuestadas y sobrantes';for(const d of [...compra.querySelectorAll(':scope > details')]){if(d.querySelector('summary')?.textContent==='Cortes orientativos por tramo'){for(const n of [...d.children].filter(n=>n.tagName!=='SUMMARY'))moverPanelResultadoGuiadoGas(n,cortes);ocultar(d);}else moverPanelResultadoGuiadoGas(d,cortes);}}
+ if(materiales){moverPanelResultadoGuiadoGas(materiales,lista);const h=materiales.querySelector('h3');if(h)h.textContent='Accesorios por diámetro';if(compra)for(const tr of materiales.querySelectorAll('tbody tr'))if(tr.cells[0]?.textContent.trim()==='Caño')ocultar(tr);}
+ // Otros sistemas conservan sus listas y su motor; solo se agrupan sus detalles existentes.
+ for(const n of [...document.querySelectorAll('#guiadoMaterialesInforme .ensayo-cortes-ideal-gas,#guiadoHerramientasTecnicas .ensayo-cortes-ideal-gas,#guiadoMaterialesInforme .guiado-edicion-cortes,#guiadoHerramientasTecnicas .guiado-edicion-cortes')])moverPanelResultadoGuiadoGas(n,cortes);
+ const tecnicos=fuente?.querySelector('.sigas-tecnicos-detalle');
+ if(tecnicos)for(const n of [...tecnicos.children]){if(n.tagName==='SUMMARY')continue;const titulo=n.querySelector('summary')?.textContent||'';
+  if(n.classList.contains('verificaciones-finales'))moverPanelResultadoGuiadoGas(n,pendientes);
+  else if(n.tagName==='DETAILS'&&/^Recorridos y memoria/.test(titulo)){const tablas=[...n.querySelectorAll(':scope > table')];if(tablas[0])moverPanelResultadoGuiadoGas(tablas[0],recorridos);if(tablas[1])moverPanelResultadoGuiadoGas(tablas[1],memoria);for(const hijo of [...n.children].filter(x=>x.tagName!=='SUMMARY'))moverPanelResultadoGuiadoGas(hijo,hijo.tagName==='DETAILS'?recorridos:memoria);ocultar(n);}
+  else moverPanelResultadoGuiadoGas(n,memoria);
+ }
+ for(const n of [...origen.querySelectorAll('.adaptacion-terminal')])moverPanelResultadoGuiadoGas(n,conjuntos);
+ const envoltorio=destino.querySelector('.sigas-piezas-detalle');if(envoltorio){for(const n of [...envoltorio.children].filter(n=>n.tagName!=='SUMMARY'))moverPanelResultadoGuiadoGas(n,conjuntos);ocultar(envoltorio);}
+ moverPanelResultadoGuiadoGas($('guiadoResumenDiametros'),memoria);
+ if($('rectasSalidaMaterialesGas'))moverPanelResultadoGuiadoGas($('rectasSalidaMaterialesGas'),conjuntos);
+ for(const n of destino.querySelectorAll('.aviso,.revision-anterior'))if(!n.closest('#guiadoDetallesPaso6'))moverPanelResultadoGuiadoGas(n,pendientes);
+ // El orden se fija sin reconstruir controles ni perder sus listeners o valores.
+ destino.prepend(lista);destino.append(detalle);
 }
 
 </script>
